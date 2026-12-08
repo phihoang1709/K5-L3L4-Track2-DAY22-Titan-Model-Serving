@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -167,6 +168,35 @@ def test_client_reports_http_errors():
 def test_client_connection_refused_is_an_error_not_a_crash():
     r = asyncio.run(complete("http://127.0.0.1:9", {"prompt": "x"}, timeout=3))
     assert not r.ok and r.error
+
+
+# ---------------------------------------------------------------- starting and stopping llama-server
+def test_llama_server_stops_the_child_when_sigint_is_unsupported(monkeypatch, tmp_path, request):
+    """Windows: Popen.send_signal(SIGINT) raises ValueError, and the server process must still be stopped."""
+    from servekit import server
+    real_popen, started = subprocess.Popen, []
+
+    def sleeper_instead_of_llama_server(argv, **kw):  # same stdio handles, cheap child
+        started.append(real_popen([sys.executable, "-c", "import time; time.sleep(60)"], **kw))
+        return started[-1]
+
+    request.addfinalizer(lambda: started and started[0].kill())  # only runs if the with-block failed to stop it
+    monkeypatch.setattr(server.subprocess, "Popen", sleeper_instead_of_llama_server)
+    monkeypatch.setattr(server, "find", lambda binary: binary)
+    answers = iter([False, True])  # the port is free before the start and healthy right after it
+    monkeypatch.setattr(server, "healthy", lambda url: next(answers))
+    with server.llama_server("model.gguf", log=tmp_path / "server.log"):
+        pass
+    assert started[0].wait(timeout=10) is not None  # returns only once the child is gone
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="only Windows needs the .exe suffix to find a binary")
+def test_find_prefers_llama_bin_dir_even_with_the_exe_suffix(monkeypatch, tmp_path):
+    from servekit import server
+    (tmp_path / "llama-server.exe").write_bytes(b"")
+    monkeypatch.setenv("LLAMA_BIN_DIR", str(tmp_path))
+    found = server.find("llama-server").lower()  # PATHEXT spells the suffix in upper case; Windows paths ignore case
+    assert found == str(tmp_path / "llama-server.exe").lower()
 
 
 # ---------------------------------------------------------------- prompts and the Vietnamese gate

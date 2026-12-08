@@ -1,6 +1,6 @@
 {
- "max_mean_kld": null,
- "min_same_top_pct": null,
- "max_vi_drop_pts": null,
- "why": ""
+ "max_mean_kld": 0.05,
+ "min_same_top_pct": 90,
+ "max_vi_drop_pts": 5,
+ "why": "Trợ lý Vận hành trả lời những dữ kiện tra được (biển số, giờ, khối lượng), nên một token đổi là một câu trả lời sai: chấp nhận lệch phân phối nhỏ (mean KLD tối đa 0,05) và tối đa 1/10 vị trí đổi token đứng đầu so với bản BF16; cửa 3 chấp nhận tụt tối đa 5 điểm % so với bản lớn nhất vì 30 câu chỉ phát hiện được mức chênh vượt quá nhiễu tự nhiên của ±1-2 câu."
 }
