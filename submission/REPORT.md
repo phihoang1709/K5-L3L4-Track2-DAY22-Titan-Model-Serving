@@ -16,7 +16,7 @@ Model: Qwen3-8B (Q4_K_M và Q8_0 từ Qwen/Qwen3-8B-GGUF; BF16 từ unsloth/Qwen
 
 ## 1 · KV calculator
 
-[điền: bytes/token của ba config, công thức đã dùng, và so sánh với số llama-server báo ở cùng -c. Lệch bao nhiêu, vì sao.]
+bytes/token = 2 (K và V) × layers × kv_heads × head_dim × 2 byte (f16). Qwen3-0.6B và 1.7B: 114.688 B (28 × 8 × 128 × 4); Qwen3-4B và 8B: 147.456 B (36 × 8 × 128 × 4); Qwen3-14B: 163.840 B (40 × 8 × 128 × 4). Ở `-c 4096` với Qwen3-8B-Q4_K_M: f16 tính 576,00 MiB, llama-server báo 576,0 MiB (lệch 0,00 %); KV q8_0 (`-ctk q8_0 -ctv q8_0 -fa on`) tính 306,00 MiB, server báo 306,0 MiB (lệch 0,00 %), vì mỗi phần tử q8_0 chiếm 34/32 byte thay vì 2 byte. Lệch 0 %: Qwen3 dùng attention chuẩn (GQA, 8 KV head, head_dim 128), không có sliding window hay layer tuyến tính, nên công thức đúng nguyên. Với 8B, KV f16 ở 32k token là 4.608 MiB.
 
 ## 2 · Thứ tự prompt
 
